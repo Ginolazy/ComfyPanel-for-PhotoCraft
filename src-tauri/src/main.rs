@@ -423,48 +423,25 @@ async fn photocraft_place_image(
 
 #[cfg(target_os = "macos")]
 fn is_photocraft_active() -> bool {
-    use objc2::msg_send;
-    use objc2::runtime::{AnyClass, AnyObject};
-
-    unsafe {
-        let workspace_cls = match AnyClass::get(c"NSWorkspace") {
-            Some(c) => c,
-            None => return false,
-        };
-        let workspace_cls_ptr = workspace_cls as *const AnyClass as *mut AnyObject;
-        let workspace: *mut AnyObject = msg_send![workspace_cls_ptr, sharedWorkspace];
-        if workspace.is_null() {
-            return false;
-        }
-        let app: *mut AnyObject = msg_send![workspace, frontmostApplication];
-        if app.is_null() {
-            return false;
-        }
-        let is_hidden: bool = msg_send![app, isHidden];
-        if is_hidden {
-            return false;
-        }
-        let bundle_id: *mut AnyObject = msg_send![app, bundleIdentifier];
-        if !bundle_id.is_null() {
-            let cstr: *const std::ffi::c_char = msg_send![bundle_id, UTF8String];
-            if !cstr.is_null() {
-                let s = std::ffi::CStr::from_ptr(cstr).to_str().unwrap_or("");
-                if s.to_lowercase().contains("photocraft") || s.contains("comfypanel") {
-                    return true;
-                }
-            }
-        }
-        let app_name: *mut AnyObject = msg_send![app, localizedName];
-        if !app_name.is_null() {
-            let cstr: *const std::ffi::c_char = msg_send![app_name, UTF8String];
-            if !cstr.is_null() {
-                let s = std::ffi::CStr::from_ptr(cstr).to_str().unwrap_or("");
-                if s.to_lowercase().contains("photocraft") {
-                    return true;
-                }
-            }
-        }
-        false
+    let output = std::process::Command::new("osascript")
+        .args([
+            "-e",
+            r#"tell application "System Events"
+                set pcProcs to (every process whose name contains "PhotoCraft" or bundle identifier contains "photocraft")
+                if (count of pcProcs) is 0 then return "false"
+                set p to item 1 of pcProcs
+                if visible of p is false then return "false"
+                try
+                    set wins to (every window of p whose value of attribute "AXMinimized" is false)
+                    if (count of wins) > 0 then return "true"
+                end try
+                return "false"
+            end tell"#,
+        ])
+        .output();
+    match output {
+        Ok(out) => String::from_utf8_lossy(&out.stdout).trim() == "true",
+        Err(_) => false,
     }
 }
 
@@ -512,47 +489,59 @@ fn is_photocraft_process_running() -> bool {
 
 #[cfg(target_os = "windows")]
 fn is_photocraft_active() -> bool {
-    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
     use windows_sys::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
     };
 
-    unsafe {
-        let hwnd = GetForegroundWindow();
-        if hwnd == 0 {
-            return false;
-        }
+    unsafe extern "system" fn enum_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        if IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 {
+            let mut pid: u32 = 0;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if pid != 0 && pid != std::process::id() {
+                let mut is_pc = false;
 
-        let mut title_buf = [0u16; 512];
-        let title_len = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
-        if title_len > 0 {
-            let title = String::from_utf16_lossy(&title_buf[..title_len as usize]).to_lowercase();
-            if title.contains("photocraft") || title.contains("comfypanel") {
-                return true;
-            }
-        }
-
-        let mut pid: u32 = 0;
-        GetWindowThreadProcessId(hwnd, &mut pid);
-        if pid != 0 {
-            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-            if handle != 0 {
-                let mut path_buf = [0u16; 1024];
-                let mut size = path_buf.len() as u32;
-                let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut size);
-                CloseHandle(handle);
-                if ok != 0 && size > 0 {
-                    let path = String::from_utf16_lossy(&path_buf[..size as usize]).to_lowercase();
-                    if path.contains("photocraft") || path.contains("comfypanel") {
-                        return true;
+                let mut buf = [0u16; 256];
+                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                if len > 0 {
+                    let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+                    if title.contains("photocraft") && !title.contains("comfypanel") {
+                        is_pc = true;
                     }
+                }
+
+                if !is_pc {
+                    let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+                    if handle != 0 {
+                        let mut path_buf = [0u16; 1024];
+                        let mut size = path_buf.len() as u32;
+                        let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut size);
+                        CloseHandle(handle);
+                        if ok != 0 && size > 0 {
+                            let path = String::from_utf16_lossy(&path_buf[..size as usize]).to_lowercase();
+                            if path.contains("photocraft") && !path.contains("comfypanel") {
+                                is_pc = true;
+                            }
+                        }
+                    }
+                }
+
+                if is_pc {
+                    *(lparam as *mut bool) = true;
+                    return 0;
                 }
             }
         }
-        false
+        1
+    }
+
+    unsafe {
+        let mut active = false;
+        EnumWindows(Some(enum_cb), &mut active as *mut bool as LPARAM);
+        active
     }
 }
 
@@ -564,8 +553,10 @@ fn is_photocraft_process_running() -> bool {
         TH32CS_SNAPPROCESS,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextW, IsWindowVisible,
+        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
     };
+
+    let self_pid = std::process::id();
 
     unsafe {
         let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -577,15 +568,17 @@ fn is_photocraft_process_running() -> bool {
         let mut found = false;
         if Process32FirstW(snapshot, &mut entry) != 0 {
             loop {
-                let len = entry
-                    .szExeFile
-                    .iter()
-                    .position(|&c| c == 0)
-                    .unwrap_or(entry.szExeFile.len());
-                let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
-                if name.contains("photocraft") {
-                    found = true;
-                    break;
+                if entry.th32ProcessID != self_pid {
+                    let len = entry
+                        .szExeFile
+                        .iter()
+                        .position(|&c| c == 0)
+                        .unwrap_or(entry.szExeFile.len());
+                    let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
+                    if name.contains("photocraft") && !name.contains("comfypanel") {
+                        found = true;
+                        break;
+                    }
                 }
                 if Process32NextW(snapshot, &mut entry) == 0 {
                     break;
@@ -599,13 +592,17 @@ fn is_photocraft_process_running() -> bool {
 
         unsafe extern "system" fn enum_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
             if IsWindowVisible(hwnd) != 0 {
-                let mut buf = [0u16; 256];
-                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
-                if len > 0 {
-                    let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-                    if title.contains("photocraft") {
-                        *(lparam as *mut bool) = true;
-                        return 0;
+                let mut pid: u32 = 0;
+                GetWindowThreadProcessId(hwnd, &mut pid);
+                if pid != std::process::id() {
+                    let mut buf = [0u16; 256];
+                    let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                    if len > 0 {
+                        let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+                        if title.contains("photocraft") && !title.contains("comfypanel") {
+                            *(lparam as *mut bool) = true;
+                            return 0;
+                        }
                     }
                 }
             }
