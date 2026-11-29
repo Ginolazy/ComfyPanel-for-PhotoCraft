@@ -423,25 +423,62 @@ async fn photocraft_place_image(
 
 #[cfg(target_os = "macos")]
 fn is_photocraft_active() -> bool {
-    let output = std::process::Command::new("osascript")
-        .args([
-            "-e",
-            r#"tell application "System Events"
-                set pcProcs to (every process whose name contains "PhotoCraft" or bundle identifier contains "photocraft")
-                if (count of pcProcs) is 0 then return "false"
-                set p to item 1 of pcProcs
-                if visible of p is false then return "false"
-                try
-                    set wins to (every window of p whose value of attribute "AXMinimized" is false)
-                    if (count of wins) > 0 then return "true"
-                end try
-                return "false"
-            end tell"#,
-        ])
-        .output();
-    match output {
-        Ok(out) => String::from_utf8_lossy(&out.stdout).trim() == "true",
-        Err(_) => false,
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    use std::ffi::c_void;
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGWindowListCopyWindowInfo(option: u32, relative_to_window: u32) -> *mut AnyObject;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        fn CFRelease(cf: *const c_void);
+        static kCGWindowOwnerName: *mut AnyObject;
+        static kCGWindowLayer: *mut AnyObject;
+    }
+
+    const K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY: u32 = 1 << 0;
+    const K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS: u32 = 1 << 4;
+
+    unsafe {
+        let list = CGWindowListCopyWindowInfo(
+            K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY | K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS,
+            0,
+        );
+        if list.is_null() {
+            return false;
+        }
+
+        let count: usize = msg_send![list, count];
+        let mut found = false;
+        for i in 0..count {
+            let dict: *mut AnyObject = msg_send![list, objectAtIndex: i];
+            if dict.is_null() {
+                continue;
+            }
+            let layer_obj: *mut AnyObject = msg_send![dict, objectForKey: kCGWindowLayer];
+            if !layer_obj.is_null() {
+                let layer: i64 = msg_send![layer_obj, integerValue];
+                if layer != 0 {
+                    continue;
+                }
+            }
+            let owner: *mut AnyObject = msg_send![dict, objectForKey: kCGWindowOwnerName];
+            if !owner.is_null() {
+                let cstr: *const std::ffi::c_char = msg_send![owner, UTF8String];
+                if !cstr.is_null() {
+                    let s = std::ffi::CStr::from_ptr(cstr).to_string_lossy().to_lowercase();
+                    if s.contains("photocraft") && !s.contains("comfypanel") {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        CFRelease(list as *const c_void);
+        found
     }
 }
 
@@ -603,14 +640,12 @@ fn position_window_right(win: &WebviewWindow) {
         let screen_size = monitor.size();
         let scale_factor = monitor.scale_factor();
         let logical_screen_w = screen_size.width as f64 / scale_factor;
-        let logical_screen_h = screen_size.height as f64 / scale_factor;
 
         let win_size = win.outer_size().unwrap_or(tauri::PhysicalSize::new(320, 960));
         let win_w = win_size.width as f64 / scale_factor;
-        let win_h = win_size.height as f64 / scale_factor;
 
         let target_x = (logical_screen_w - win_w).max(0.0);
-        let target_y = ((logical_screen_h - win_h) / 2.0).max(40.0);
+        let target_y = 0.0;
 
         let _ = win.set_position(LogicalPosition::new(target_x, target_y));
     }
