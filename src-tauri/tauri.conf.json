@@ -22,7 +22,7 @@
           "requireLiteralLeadingDot": false
         }
       },
-      "csp": "default-src 'self' tauri: asset:; script-src 'self' 'unsafe-inline' 'unsafe-eval' tauri: asset: https://gosspublic.alicdn.com; style-src 'self' 'unsafe-inline' tauri: asset:; img-src 'self' tauri: asset: data: blob: http://127.0.0.1:* http://localhost:* https:; media-src 'self' tauri: asset: data: blob: http://127.0.0.1:* http://localhost:* https:; connect-src 'self' tauri: asset: ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:* https:; font-src 'self' tauri: asset: data:",
+      "csp": "default-src 'self' tauri: asset: http://asset.localhost; script-src 'self' 'unsafe-inline' 'unsafe-eval' tauri: asset: http://asset.localhost https://gosspublic.alicdn.com; style-src 'self' 'unsafe-inline' tauri: asset: http://asset.localhost; img-src 'self' tauri: asset: http://asset.localhost data: blob: http://127.0.0.1:* http://localhost:* https:; media-src 'self' tauri: asset: http://asset.localhost data: blob: http://127.0.0.1:* http://localhost:* https:; connect-src 'self' tauri: asset: http://asset.localhost ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:* https:; font-src 'self' tauri: asset: http://asset.localhost data:",
       "capabilities": [
         {
           "identifier": "main-window",
