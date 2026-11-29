@@ -510,6 +510,44 @@ fn is_photocraft_process_running() -> bool {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn is_photocraft_process_running() -> bool {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == 0 || snapshot == -1isize {
+            return true;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut found = false;
+        if Process32FirstW(snapshot, &mut entry) != 0 {
+            loop {
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
+                if name.contains("photocraft") {
+                    found = true;
+                    break;
+                }
+                if Process32NextW(snapshot, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snapshot);
+        found
+    }
+}
+
 fn position_window_right(win: &WebviewWindow) {
     if let Ok(Some(monitor)) = win.current_monitor() {
         let screen_size = monitor.size();
@@ -526,6 +564,24 @@ fn position_window_right(win: &WebviewWindow) {
 
         let _ = win.set_position(LogicalPosition::new(target_x, target_y));
     }
+}
+
+#[cfg(target_os = "windows")]
+fn start_lifecycle_tracker(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut pc_ever_ran = false;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            let running = is_photocraft_process_running();
+            if running {
+                pc_ever_ran = true;
+            } else if pc_ever_ran {
+                println!("[ComfyPanel] PhotoCraft process exited. Exiting ComfyPanel...");
+                app.exit(0);
+                break;
+            }
+        }
+    });
 }
 
 #[cfg(target_os = "macos")]
@@ -716,7 +772,7 @@ fn main() {
                 apply_non_activating_windows(&win);
             }
 
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             let handle = app.handle().clone();
 
             #[cfg(target_os = "macos")]
@@ -736,7 +792,7 @@ fn main() {
                 let _ = scope.allow_directory(comfy_root.join("temp"), true);
             }
 
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             start_lifecycle_tracker(handle);
 
             let toggle = MenuItem::with_id(app, "toggle", "Show / Hide ComfyPanel", true, None::<&str>)?;
