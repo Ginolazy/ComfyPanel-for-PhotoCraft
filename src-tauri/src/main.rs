@@ -511,11 +511,60 @@ fn is_photocraft_process_running() -> bool {
 }
 
 #[cfg(target_os = "windows")]
-fn is_photocraft_process_running() -> bool {
+fn is_photocraft_active() -> bool {
     use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+    };
+
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd == 0 {
+            return false;
+        }
+
+        let mut title_buf = [0u16; 512];
+        let title_len = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
+        if title_len > 0 {
+            let title = String::from_utf16_lossy(&title_buf[..title_len as usize]).to_lowercase();
+            if title.contains("photocraft") || title.contains("comfypanel") {
+                return true;
+            }
+        }
+
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid != 0 {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle != 0 {
+                let mut path_buf = [0u16; 1024];
+                let mut size = path_buf.len() as u32;
+                let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut size);
+                CloseHandle(handle);
+                if ok != 0 && size > 0 {
+                    let path = String::from_utf16_lossy(&path_buf[..size as usize]).to_lowercase();
+                    if path.contains("photocraft") || path.contains("comfypanel") {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn is_photocraft_process_running() -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
         TH32CS_SNAPPROCESS,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowTextW, IsWindowVisible,
     };
 
     unsafe {
@@ -544,7 +593,28 @@ fn is_photocraft_process_running() -> bool {
             }
         }
         CloseHandle(snapshot);
-        found
+        if found {
+            return true;
+        }
+
+        unsafe extern "system" fn enum_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            if IsWindowVisible(hwnd) != 0 {
+                let mut buf = [0u16; 256];
+                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                if len > 0 {
+                    let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+                    if title.contains("photocraft") {
+                        *(lparam as *mut bool) = true;
+                        return 0;
+                    }
+                }
+            }
+            1
+        }
+
+        let mut win_found = false;
+        EnumWindows(Some(enum_cb), &mut win_found as *mut bool as LPARAM);
+        win_found
     }
 }
 
@@ -569,9 +639,10 @@ fn position_window_right(win: &WebviewWindow) {
 #[cfg(target_os = "windows")]
 fn start_lifecycle_tracker(app: AppHandle) {
     std::thread::spawn(move || {
+        let mut last_visible = false;
         let mut pc_ever_ran = false;
         loop {
-            std::thread::sleep(std::time::Duration::from_millis(500));
+            std::thread::sleep(std::time::Duration::from_millis(300));
             let running = is_photocraft_process_running();
             if running {
                 pc_ever_ran = true;
@@ -579,6 +650,19 @@ fn start_lifecycle_tracker(app: AppHandle) {
                 println!("[ComfyPanel] PhotoCraft process exited. Exiting ComfyPanel...");
                 app.exit(0);
                 break;
+            }
+
+            let active = is_photocraft_active();
+            if active != last_visible {
+                last_visible = active;
+                if let Some(win) = app.get_webview_window("main") {
+                    if active {
+                        let _ = win.show();
+                        let _ = win.set_always_on_top(true);
+                    } else {
+                        let _ = win.hide();
+                    }
+                }
             }
         }
     });
@@ -716,6 +800,12 @@ fn main() {
     client.ensure_env_configured();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+                let _ = win.set_focus();
+            }
+        }))
         .manage(AppState { client })
         .invoke_handler(tauri::generate_handler![
             photocraft_get_status,
