@@ -489,12 +489,10 @@ fn is_photocraft_process_running() -> bool {
 
 #[cfg(target_os = "windows")]
 fn is_photocraft_active() -> bool {
-    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
-    use windows_sys::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
-    };
+    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+        EnumWindows, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+        IsWindowVisible,
     };
 
     unsafe extern "system" fn enum_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -502,36 +500,21 @@ fn is_photocraft_active() -> bool {
             let mut pid: u32 = 0;
             GetWindowThreadProcessId(hwnd, &mut pid);
             if pid != 0 && pid != std::process::id() {
-                let mut is_pc = false;
-
-                let mut buf = [0u16; 256];
-                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
-                if len > 0 {
-                    let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-                    if title.contains("photocraft") && !title.contains("comfypanel") {
-                        is_pc = true;
-                    }
-                }
-
-                if !is_pc {
-                    let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-                    if handle != 0 {
-                        let mut path_buf = [0u16; 1024];
-                        let mut size = path_buf.len() as u32;
-                        let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut size);
-                        CloseHandle(handle);
-                        if ok != 0 && size > 0 {
-                            let path = String::from_utf16_lossy(&path_buf[..size as usize]).to_lowercase();
-                            if path.contains("photocraft") && !path.contains("comfypanel") {
-                                is_pc = true;
+                let mut rect: RECT = std::mem::zeroed();
+                if GetWindowRect(hwnd, &mut rect) != 0 {
+                    let w = rect.right - rect.left;
+                    let h = rect.bottom - rect.top;
+                    if w > 100 && h > 100 {
+                        let mut buf = [0u16; 256];
+                        let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                        if len > 0 {
+                            let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+                            if title.contains("photocraft") && !title.contains("comfypanel") {
+                                *(lparam as *mut bool) = true;
+                                return 0;
                             }
                         }
                     }
-                }
-
-                if is_pc {
-                    *(lparam as *mut bool) = true;
-                    return 0;
                 }
             }
         }
