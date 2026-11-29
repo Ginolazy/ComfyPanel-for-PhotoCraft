@@ -14,7 +14,7 @@ photocraft-core = { git = "https://github.com/Ginolazy/comfypanel-core-private.g
 raw-window-handle = "0.6"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-tauri = { version = "2", features = ["protocol-asset", "macos-private-api", "tray-icon"] }
+tauri = { version = "2", features = ["protocol-asset", "macos-private-api", "tray-icon", "devtools"] }
 tauri-plugin-single-instance = "2"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "io-util", "time", "process"] }
 tokio-tungstenite = "0.24"
