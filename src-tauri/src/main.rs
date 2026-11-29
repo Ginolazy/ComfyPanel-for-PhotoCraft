@@ -886,6 +886,9 @@ fn main() {
                 let _ = scope.allow_directory(comfy_root.join("output"), true);
                 let _ = scope.allow_directory(comfy_root.join("input"), true);
                 let _ = scope.allow_directory(comfy_root.join("temp"), true);
+                let cache_dir = std::path::Path::new(&profile).join(".cache").join("comfypanel_tmp");
+                let _ = std::fs::create_dir_all(&cache_dir);
+                let _ = scope.allow_directory(cache_dir, true);
             }
 
             #[cfg(any(target_os = "macos", target_os = "windows"))]
