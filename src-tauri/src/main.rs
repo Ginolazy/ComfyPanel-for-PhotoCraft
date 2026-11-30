@@ -603,46 +603,36 @@ fn is_photocraft_active() -> bool {
 
 #[cfg(target_os = "windows")]
 fn is_photocraft_process_running() -> bool {
-    use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
-    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
-        TH32CS_SNAPPROCESS,
-    };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+    use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
     };
 
-    let self_pid = std::process::id();
+    let Ok(appdata) = std::env::var("APPDATA") else {
+        return false;
+    };
+    let instance_file = std::path::Path::new(&appdata)
+        .join("Photocraft")
+        .join("instance.json");
+    let Ok(content) = std::fs::read_to_string(&instance_file) else {
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&content) else {
+        return false;
+    };
+    let Some(pid) = v.get("pid").and_then(|x| x.as_u64()) else {
+        return false;
+    };
 
     unsafe {
-        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-        if snapshot == 0 || snapshot == -1isize {
-            return true;
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid as u32);
+        if handle == 0 {
+            return false;
         }
-        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
-        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-        let mut found = false;
-        if Process32FirstW(snapshot, &mut entry) != 0 {
-            loop {
-                if entry.th32ProcessID != self_pid {
-                    let len = entry
-                        .szExeFile
-                        .iter()
-                        .position(|&c| c == 0)
-                        .unwrap_or(entry.szExeFile.len());
-                    let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
-                    if name.contains("photocraft") && !name.contains("comfypanel") {
-                        found = true;
-                        break;
-                    }
-                }
-                if Process32NextW(snapshot, &mut entry) == 0 {
-                    break;
-                }
-            }
-        }
-        CloseHandle(snapshot);
-        found
+        let mut exit_code: u32 = 0;
+        let ok = GetExitCodeProcess(handle, &mut exit_code);
+        CloseHandle(handle);
+        ok != 0 && exit_code == STILL_ACTIVE as u32
     }
 }
 

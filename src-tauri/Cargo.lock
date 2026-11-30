@@ -3147,7 +3147,7 @@ dependencies = [
 [[package]]
 name = "photocraft-core"
 version = "0.1.0"
-source = "git+https://github.com/Ginolazy/comfypanel-core-private.git#a23f3cffe555c395adcbb80a99d1dc030980e457"
+source = "git+https://github.com/Ginolazy/comfypanel-core-private.git#b1668f0e2281e4e854ce3a81cbf8755ac476e157"
 dependencies = [
  "base64 0.23.1",
  "block2",
