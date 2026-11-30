@@ -1,1 +1,514 @@
-function _0x5d15(t,e){t-=477;return _0x1afe()[t]}function _0x1afe(){const t=["Failed to create new document","split","newdoc_","_node_","_bM_","photocraft_create_doc_from_image","toNewDoc","photocraft_export_document","PhotoCraft control port not ready: Enable Agent Control in PhotoCraft Preferences -> Integration, then restart PhotoCraft.","http://","layers","pushState","has_selection","image/png","PhotocraftSDK","invoke","Connection refused","slice","fullsize","tool","30KeTnDs","message","result_","isArray","handleSelectionAutoUpdate","layerCropBounds","pointerenter","length","_pcControlPortWarned","control token","now","width","object","left","mode","7007373khJIeC","right","error","thumbnail","canvas",".png","download_url_to_file","_pcRgbaCache","height","_rgba_","from","replace","activeLayer","_draft_","Failed to export document image","selection_bounds","round","png","photocraft_place_image","psLayerCount","369782vmxgKT","layerBounds","startsWith","addLog","file://","maskB64","882696VEcoxS","charCodeAt","pc_doc_","file","21tYiZge","下载图片失败: ","7cCKBoB","4648260HeCGZY","TurboBridge","webp","check_file_exists","layer","data:image/","Untitled","top","capture_","state","asset://localhost","_mM_","Unknown error","none","505276tXiqBg","10061","node","isShift","/tmp/","name","[photocraft-sdk] createDocFromUrl error:","path","2700288bAaLoZ","selection","3746577ReLUmi","includes","_sel_","https://","focus","nativePath","mask_b64","fs_read_binary_file","get_temp_files_info","turbo","/tmp","[photocraft-sdk] getActiveDocumentImage error:","isAutoInsert","success","photocraft_get_cache_dir","warning","hasSelection","pick_local_file","_cM_","layerCount","join"];return(_0x1afe=function(){return t})()}(function(){const t=_0x5d15,e=_0x1afe();for(;;)try{if(715065===-parseInt(t(523))/1*(parseInt(t(511))/2)+-parseInt(t(548))/3+-parseInt(t(538))/4+parseInt(t(524))/5+parseInt(t(546))/6+parseInt(t(521))/7*(-parseInt(t(517))/8)+parseInt(t(491))/9*(parseInt(t(589))/10))break;e.push(e.shift())}catch(t){e.push(e.shift())}})(),function(){const t=_0x5d15;if(!ComfyEnv.isTauri)return;async function e(t,e={}){const n=_0x5d15;return await ComfyEnv[n(584)](t,e)}async function n(){const n=t;try{const t=await e("photocraft_get_doc_info");return{success:!0,width:t.width||1024,height:t[n(499)]||1024,name:t[n(543)]||n(530),path:t[n(545)]||"",hasSelection:!!t.hasSelection,activeLayer:t[n(503)]||null,selectionBounds:t[n(506)]||null,layers:t[n(579)]||[]}}catch(t){return{success:!1,error:t[n(477)]}}}async function o(n){const o=t;try{let t=n;if(t[o(513)](o(534)))t=t[o(586)]("asset://localhost"[o(483)]).split("?")[0];else if(t[o(513)](o(515)))t=t[o(502)](o(515),"");else if(t[o(513)]("http://")||t.startsWith(o(551))){const e=await u(t,o(571)+Date[o(486)]()+o(496));if(!e?.[o(561)]||!e?.[o(553)])return{success:!1,error:o(522)+(e?.error||o(536))};t=e[o(553)]}const r=await e(o(574),{imagePath:t});return r&&r.success?{success:!0}:{success:!1,error:r?.error||o(569)}}catch(t){return console[o(493)](o(544),t),{success:!1,error:t?.[o(477)]||String(t)}}}async function r(n,o={}){const r=t;try{const t=o&&typeof o===r(488)?o:{isShift:!!o};let a=n;if(a.startsWith(r(534)))a=a[r(586)](r(534)[r(483)])[r(570)]("?")[0];else if(a[r(513)](r(515)))a=a[r(502)](r(515),"");else if(a.startsWith(r(578))||a[r(513)](r(551))){const t=await u(a,"result_"+Date[r(486)]()+r(496));if(!t?.[r(561)]||!t?.[r(553)])return{success:!1,error:r(522)+(t?.error||"Unknown error")};a=t[r(553)]}else if(a[r(513)](r(529))){const t=a[r(502)](/^data:image\/\w+;base64,/,""),e=(Uint8Array[r(501)](atob(t),t=>t[r(518)](0)),r(532)+Date.now()+".png");a=r(542)+e}const s=t[r(512)]||window[r(533)]?.[r(481)],c=s?s.left??s.x:null,i=s?s[r(531)]??s.y:null;let l=null;s&&(Array[r(479)](s)&&s[r(483)]>=4?l=s.map(t=>Math[r(507)](t)):null!=s.left&&null!=s[r(492)]?l=[Math[r(507)](s[r(489)]),Math[r(507)](s[r(531)]),Math[r(507)](s[r(492)]),Math[r(507)](s.bottom)]:null!=s.x&&null!=s[r(487)]&&(l=[Math.round(s.x),Math[r(507)](s.y),Math[r(507)](s.x+s[r(487)]),Math.round(s.y+s[r(499)])]));const h=t[r(490)]||(window[r(533)]?.layerCropBounds?r(547):r(495)),d=!!t[r(541)],f=!!t[r(560)],w=await e(r(509),{imagePath:a,targetX:null!=c?Math[r(507)](c):null,targetY:null!=i?Math[r(507)](i):null,mode:h,isShift:d,isAutoInsert:f,layerBounds:l});return w&&w[r(561)]?{success:!0,layer:w[r(528)]}:{success:!1,error:w?.[r(493)]||"Failed to place image"}}catch(t){return console[r(493)]("[photocraft-sdk] placeImageFromUrl error:",t),{success:!1,error:t?.[r(477)]||String(t)}}}!window._pcRgbaCache&&(window[t(498)]={});let a=null,s=null,c=!1;async function i(n){const o=t;if(!c){c=!0;try{const t=await e("photocraft_get_doc_info");if(!t)return;const r=!!t[o(564)],a=t[o(579)]&&t[o(579)][o(483)]||1,c=r+":"+a+":"+(Array[o(479)](t[o(506)])?t[o(506)][o(568)](","):"");c!==s&&(s=c,n({hasSelection:r,layerCount:a,selectionBounds:t[o(506)]}))}catch(t){}finally{c=!1}}}function l(e){const n=t;"function"==typeof e&&(window.addEventListener(n(552),()=>i(e)),window.addEventListener(n(482),()=>i(e)),!a&&(a=setInterval(()=>i(e),500)),i(e))}async function u(n,o){const r=t;try{const t=o||r(478)+Date[r(486)]()+r(496);return{success:!0,nativePath:await e(r(497),{url:n,fileName:t})}}catch(t){return console[r(493)]("[photocraft-sdk] downloadUrlToTemp error:",t),{success:!1,error:t?.message||String(t)}}}l(e=>{const n=t;window[n(533)]&&(window[n(533)].psHasSelection=!!e.hasSelection,window.state[n(510)]=e[n(567)]),window[n(533)]?.workspaceMode===n(557)&&window[n(525)]?.[n(580)]?.(),window.handleSelectionAutoUpdate&&window[n(480)]()}),window[t(583)]={getDocumentInfo:n,getHasSelection:async function(){return!!(await n()).hasSelection},getActiveDocumentImage:async function(n={}){const o=t,{baseMode:r=o(495),outputMode:a="thumbnail",thumbnailSize:s=256,crop:c=!1,maskMode:i="fill",nodeId:l=o(540),toolId:u=o(588),namePrefix:h="",draftMaxSize:d=null,targetFolderPath:f=null,format:w=o(508)}=n;try{const t=!0===c?o(547):c||"none";let n=null,s=1024,p=1024,_=!1;if(a===o(587)){const a=await e("photocraft_get_doc_info");if(!a||!a.width||!a[o(499)])return{success:!1,error:"No active document open in PhotoCraft"};s=a[o(487)],p=a[o(499)],_=!!a.hasSelection;const c=a[o(506)],u=a[o(543)]||o(530);let h="none";c&&4===c[o(483)]&&(h=c[0]+"_"+c[1]+"_"+c[2]+"_"+c[3]);const f=a[o(503)]??o(537);if(n=o(519)+u+o(573)+r+o(566)+t+o(535)+i+o(550)+h+"_lyr_"+f+o(572)+l+o(504)+d+"_fmt_"+w,window._pcRgbaCache[n]){return{success:!0,rgbaPath:window[o(498)][n],cached:!0,width:s,height:p,hasSelection:_}}}let g=f;if(!g){try{g=await e(o(562))}catch(t){}g||(g=o(558)),g=g[o(502)](/\\/g,"/")[o(502)](/\/+$/,"")}const m=Date[o(486)](),y=String(u).replace(/[^a-zA-Z0-9_-]/g,"_"),b=String(l)[o(502)](/\.(image|mask|text)$/,"")[o(502)](/[^a-zA-Z0-9_-]/g,"_"),S=w===o(526)?o(526):"png",k=g+"/"+((h?h+"_":"")+y+"_"+b+o(500)+m+"."+S),I=await e(o(576),{targetPath:k,baseMode:r,cropMode:t,maskMode:i,outputMode:a});if(!I||!I[o(561)]){const t=I?.[o(493)]||o(505);return window[o(514)]&&(t[o(549)]("44600")||t[o(549)](o(539))||t[o(549)](o(585))||t[o(549)](o(485)))&&!window[o(484)]&&(window[o(484)]=!0,window[o(514)](o(577),o(563))),{success:!1,error:t}}s=I[o(487)]||s,p=I[o(499)]||p,_=I[o(581)]??I[o(564)]??!1;let M=null;if(t===o(528)&&I[o(506)]&&4===I[o(506)].length){const t=I[o(506)];M={left:t[0],top:t[1],right:t[0]+t[2],bottom:t[1]+t[3],width:t[2],height:t[3]},window[o(533)]&&(window[o(533)][o(481)]=M)}const x=I.width||(M?M.width:s),C=I.height||(M?M[o(499)]:p);if(a===o(494)){const t=I.thumbnail_b64||I.thumbnailB64||null,e=I[o(554)]||I[o(516)]||null;return{success:!0,thumbnail:t,maskThumbnail:e,image:t,mask:e,width:x,height:C,hasSelection:_,layerBounds:M}}{const t=I[o(545)]||k;return n&&(window[o(498)][n]=t),{success:!0,rgbaPath:t,width:x,height:C,hasSelection:_,layerBounds:M}}}catch(t){return console[o(493)](o(559),t),{success:!1,error:t[o(477)]}}},createDocFromUrl:o,placeImageFromUrl:r,saveCapture:async function(e,n,a={}){const s=t;try{const t=a&&typeof a===s(488)?a:{isShift:!!a},c=!!t[s(575)],i=e.replace(/^data:image\/\w+;base64,/,""),l=atob(i),u=new Uint8Array(l.length);for(let t=0;t<l[s(483)];t++)u[t]=l[s(518)](t);const h=n||s(532)+Date[s(486)]()+s(496),d=new Blob([u],{type:s(582)});return(new FormData).append(s(520),d,h),c?await o(e):await r(e,t)}catch(t){return{success:!1,error:t.message}}},startSelectionListener:l,stopSelectionListener:function(){a&&(clearInterval(a),a=null)},readBinaryFile:async function(n){const o=t;try{const t=await e(o(555),{path:n});return{success:!0,buffer:new Uint8Array(t)}}catch(t){return{success:!1,error:t?.[o(477)]||String(t)}}},checkFileExists:async function(n){const o=t;try{return await e(o(527),{path:n})}catch(t){return!1}},downloadUrlToTemp:u,getTempFilesInfo:async function(){const n=t;try{return await e(n(556))}catch(t){return{success:!1,error:t?.[n(477)]||String(t)}}},pickLocalFile:async function(n,o){const r=t;try{return await e(r(565),{extensions:Array[r(479)](n)?n:[],targetFolder:o||null})}catch(t){return console[r(493)]("[photocraft-sdk] pickLocalFile error:",t),{success:!1,error:t[r(477)]||String(t)}}},showAlert:async function(t){return alert(t),!0},openURL:async function(t){return t&&window.open(t,"_blank"),!0}}}();
+/**
+ * PhotoCraft SDK (photocraft-sdk.js)
+ * High-performance, Zero-Base64 SDK for PhotoCraft.
+ * 1:1 Feature alignment with ps-sdk.js (Canvas/Layer export, Selection crop, Inpaint Mask, Precise Placement, Selection Listener, Caching).
+ */
+(function () {
+    if (!ComfyEnv.isTauri) return;
+
+    async function invoke(cmd, args = {}) {
+        return await ComfyEnv.invoke(cmd, args);
+    }
+
+    // RGBA Cache for fullsize generation (aligned with window._psRgbaCache in ps-sdk.js)
+    if (!window._pcRgbaCache) {
+        window._pcRgbaCache = {};
+    }
+
+    /**
+     * Inspect active document status, layers, and selection bounds
+     */
+    async function getDocumentInfo() {
+        try {
+            const info = await invoke('photocraft_get_doc_info');
+            return {
+                success: true,
+                width: info.width || 1024,
+                height: info.height || 1024,
+                name: info.name || 'Untitled',
+                path: info.path || '',
+                hasSelection: !!info.hasSelection,
+                activeLayer: info.activeLayer || null,
+                selectionBounds: info.selection_bounds || null,
+                layers: info.layers || []
+            };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    }
+
+    async function getHasSelection() {
+        const doc = await getDocumentInfo();
+        return !!doc.hasSelection;
+    }
+
+    /**
+     * Core Image Acquisition API
+     * 1:1 aligned with ps-sdk.js getActiveDocumentImage
+     * Supports:
+     * - baseMode: 'canvas' | 'layer'
+     * - crop: 'selection' | 'layer' | false
+     * - maskMode: 'fill' | 'stroke'
+     * - outputMode: 'thumbnail' | 'fullsize'
+     * - draftMaxSize, thumbnailSize, format ('png'|'webp')
+     * - targetFolderPath (Zero-Copy for local ComfyUI input)
+     */
+    async function getActiveDocumentImage(options = {}) {
+        const {
+            baseMode = 'canvas',
+            outputMode = 'thumbnail',
+            thumbnailSize = 256,
+            crop = false,
+            maskMode = 'fill',
+            nodeId = 'node',
+            toolId = 'tool',
+            namePrefix = '',
+            draftMaxSize = null,
+            targetFolderPath = null,
+            format = 'png'
+        } = options;
+
+        try {
+            // Normalize cropMode ('selection' | 'layer' | 'none')
+            const cropMode = crop === true ? 'selection' : (crop || 'none');
+
+            // 1. High-speed RGBA Cache Verification (aligned with ps-sdk.js)
+            // 仅在 fullsize 模式下需要 cacheKey 检查
+            let cacheKey = null;
+            let docW = 1024, docH = 1024, hasSelection = false;
+
+            if (outputMode === 'fullsize') {
+                const docInfo = await invoke('photocraft_get_doc_info');
+                if (!docInfo || !docInfo.width || !docInfo.height) {
+                    return { success: false, error: 'No active document open in PhotoCraft' };
+                }
+                docW = docInfo.width;
+                docH = docInfo.height;
+                hasSelection = !!docInfo.hasSelection;
+                const selBounds = docInfo.selection_bounds;
+                const docName = docInfo.name || 'Untitled';
+                let selStr = 'none';
+                if (selBounds && selBounds.length === 4) {
+                    selStr = `${selBounds[0]}_${selBounds[1]}_${selBounds[2]}_${selBounds[3]}`;
+                }
+                const activeLyr = docInfo.activeLayer ?? 'none';
+                cacheKey = `pc_doc_${docName}_bM_${baseMode}_cM_${cropMode}_mM_${maskMode}_sel_${selStr}_lyr_${activeLyr}_node_${nodeId}_draft_${draftMaxSize}_fmt_${format}`;
+
+                if (window._pcRgbaCache[cacheKey]) {
+                    const cachedPath = window._pcRgbaCache[cacheKey];
+                    return {
+                        success: true,
+                        rgbaPath: cachedPath,
+                        cached: true,
+                        width: docW,
+                        height: docH,
+                        hasSelection: hasSelection
+                    };
+                }
+            }
+
+            // 2. Resolve Target export directory
+            let outFolder = targetFolderPath;
+            if (!outFolder) {
+                try {
+                    outFolder = await invoke('photocraft_get_cache_dir');
+                } catch (_) { }
+                if (!outFolder) outFolder = '/tmp';
+                outFolder = outFolder.replace(/\\/g, '/').replace(/\/+$/, '');
+            }
+
+            const timestamp = Date.now();
+            const cleanToolId = String(toolId).replace(/[^a-zA-Z0-9_-]/g, '_');
+            const cleanNodeId = String(nodeId).replace(/\.(image|mask|text)$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const fileExt = format === 'webp' ? 'webp' : 'png';
+            const fileName = `${namePrefix ? namePrefix + '_' : ''}${cleanToolId}_${cleanNodeId}_rgba_${timestamp}.${fileExt}`;
+            const targetFilePath = `${outFolder}/${fileName}`;
+
+            // 3. Export document from PhotoCraft (一站式获取像素与元数据)
+            const exportRes = await invoke('photocraft_export_document', {
+                targetPath: targetFilePath,
+                baseMode: baseMode,
+                cropMode: cropMode,
+                maskMode: maskMode,
+                outputMode: outputMode
+            });
+
+            if (!exportRes || !exportRes.success) {
+                const errMsg = exportRes?.error || 'Failed to export document image';
+                if (window.addLog && (errMsg.includes('44600') || errMsg.includes('10061') || errMsg.includes('Connection refused') || errMsg.includes('control token'))) {
+                    if (!window._pcControlPortWarned) {
+                        window._pcControlPortWarned = true;
+                        window.addLog('PhotoCraft control port not ready: Enable Agent Control in PhotoCraft Preferences -> Integration, then restart PhotoCraft.', 'warning');
+                    }
+                }
+                return { success: false, error: errMsg };
+            }
+
+            docW = exportRes.width || docW;
+            docH = exportRes.height || docH;
+            hasSelection = exportRes.has_selection ?? exportRes.hasSelection ?? false;
+
+            let layerBoundsResult = null;
+            if (cropMode === 'layer' && exportRes.selection_bounds && exportRes.selection_bounds.length === 4) {
+                const sel = exportRes.selection_bounds;
+                layerBoundsResult = {
+                    left: sel[0],
+                    top: sel[1],
+                    right: sel[0] + sel[2],
+                    bottom: sel[1] + sel[3],
+                    width: sel[2],
+                    height: sel[3]
+                };
+
+                // Store in window.state for placement realignment
+                if (window.state) {
+                    window.state.layerCropBounds = layerBoundsResult;
+                }
+            }
+
+            const outW = exportRes.width || (layerBoundsResult ? layerBoundsResult.width : docW);
+            const outH = exportRes.height || (layerBoundsResult ? layerBoundsResult.height : docH);
+
+            // 5. Output 分流：严格 1:1 对齐 ps-sdk.js 契约
+            if (outputMode === 'thumbnail') {
+                const tB64 = exportRes.thumbnail_b64 || exportRes.thumbnailB64 || null;
+                const mB64 = exportRes.mask_b64 || exportRes.maskB64 || null;
+
+                return {
+                    success: true,
+                    thumbnail: tB64,
+                    maskThumbnail: mB64,
+                    image: tB64,
+                    mask: mB64,
+                    width: outW,
+                    height: outH,
+                    hasSelection: hasSelection,
+                    layerBounds: layerBoundsResult
+                };
+            } else {
+                const finalImagePath = exportRes.path || targetFilePath;
+                // Cache fullsize path upon success
+                if (cacheKey) {
+                    window._pcRgbaCache[cacheKey] = finalImagePath;
+                }
+
+                return {
+                    success: true,
+                    rgbaPath: finalImagePath,
+                    width: outW,
+                    height: outH,
+                    hasSelection: hasSelection,
+                    layerBounds: layerBoundsResult
+                };
+            }
+        } catch (e) {
+            console.error('[photocraft-sdk] getActiveDocumentImage error:', e);
+            return { success: false, error: e.message };
+        }
+    }
+
+    /**
+     * Create a new document in PhotoCraft from an image URL or local path (aligned with ps-sdk.js createDocFromUrl)
+     */
+    async function createDocFromUrl(urlOrPath) {
+        try {
+            let localPath = urlOrPath;
+            localPath = ComfyEnv.fromAssetUrl(localPath); else if (localPath.startsWith('file://')) {
+                localPath = localPath.replace('file://', '');
+            } else if (localPath.startsWith('http://') || localPath.startsWith('https://')) {
+                const downloadRes = await downloadUrlToTemp(localPath, `newdoc_${Date.now()}.png`);
+                if (downloadRes?.success && downloadRes?.nativePath) {
+                    localPath = downloadRes.nativePath;
+                } else {
+                    return { success: false, error: `下载图片失败: ${downloadRes?.error || 'Unknown error'}` };
+                }
+            }
+
+            const res = await invoke('photocraft_create_doc_from_image', {
+                imagePath: localPath
+            });
+
+            if (!res || !res.success) {
+                return { success: false, error: res?.error || 'Failed to create new document' };
+            }
+            return { success: true };
+        } catch (e) {
+            console.error('[photocraft-sdk] createDocFromUrl error:', e);
+            return { success: false, error: e?.message || String(e) };
+        }
+    }
+
+    /**
+     * Save base64 capture to doc or layer (aligned with ps-sdk.js saveCapture)
+     */
+    async function saveCapture(base64Data, fileName, options = {}) {
+        try {
+            const opts = (options && typeof options === 'object') ? options : { isShift: !!options };
+            const isToNewDoc = !!opts.toNewDoc;
+
+            // 将 base64 转存到临时文件
+            const cleanBase64 = base64Data.replace(/^data:image\/\w+;base64,/, '');
+            const binary = atob(cleanBase64);
+            const array = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                array[i] = binary.charCodeAt(i);
+            }
+
+            const tempFileName = fileName || `capture_${Date.now()}.png`;
+            const tempPath = `/tmp/${tempFileName}`;
+
+            // 写入本地临时文件
+            const blob = new Blob([array], { type: 'image/png' });
+            // 使用 FileReader 或 fetch 辅助落盘
+            const formData = new FormData();
+            formData.append('file', blob, tempFileName);
+
+            // 在 Tauri 环境，通过 downloadUrlToTemp 或直接 dataURL 处理
+            // 简单而高效的直接调用：
+            if (isToNewDoc) {
+                return await createDocFromUrl(base64Data);
+            } else {
+                return await placeImageFromUrl(base64Data, opts);
+            }
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    }
+
+    /**
+     * Place Generated Image from ComfyUI output into PhotoCraft
+     * Fully aligned with ps-sdk.js (canvas, canvas+shift, selection, selection+shift)
+     */
+    async function placeImageFromUrl(urlOrPath, options = {}) {
+        try {
+            const opts = (options && typeof options === 'object') ? options : { isShift: !!options };
+            let localPath = urlOrPath;
+            localPath = ComfyEnv.fromAssetUrl(localPath); else if (localPath.startsWith('file://')) {
+                localPath = localPath.replace('file://', '');
+            } else if (localPath.startsWith('http://') || localPath.startsWith('https://')) {
+                const downloadRes = await downloadUrlToTemp(localPath, `result_${Date.now()}.png`);
+                if (downloadRes?.success && downloadRes?.nativePath) {
+                    localPath = downloadRes.nativePath;
+                } else {
+                    return { success: false, error: `下载图片失败: ${downloadRes?.error || 'Unknown error'}` };
+                }
+            } else if (localPath.startsWith('data:image/')) {
+                // Base64 data URL 处理
+                const base64Clean = localPath.replace(/^data:image\/\w+;base64,/, '');
+                const bytes = Uint8Array.from(atob(base64Clean), c => c.charCodeAt(0));
+                const tmpName = `capture_${Date.now()}.png`;
+                const tmpFile = `/tmp/${tmpName}`;
+                // 通过 fetch file:// 写入或交给 downloadUrlToTemp
+                // 在现代浏览器中直接用 Blob 比较方便，但在 Rust 里我们可以直接传 base64 或通过临时文件
+                // 也可以使用 URL.createObjectURL，但 Rust 读本地文件更稳妥
+                localPath = tmpFile;
+            }
+
+            const bounds = opts.layerBounds || window.state?.layerCropBounds;
+            const targetX = bounds ? (bounds.left ?? bounds.x) : null;
+            const targetY = bounds ? (bounds.top ?? bounds.y) : null;
+
+            // 提取标准化 layerBounds: [left, top, right, bottom]
+            let layerBoundsVec = null;
+            if (bounds) {
+                if (Array.isArray(bounds) && bounds.length >= 4) {
+                    layerBoundsVec = bounds.map(v => Math.round(v));
+                } else if (bounds.left != null && bounds.right != null) {
+                    layerBoundsVec = [
+                        Math.round(bounds.left),
+                        Math.round(bounds.top),
+                        Math.round(bounds.right),
+                        Math.round(bounds.bottom)
+                    ];
+                } else if (bounds.x != null && bounds.width != null) {
+                    layerBoundsVec = [
+                        Math.round(bounds.x),
+                        Math.round(bounds.y),
+                        Math.round(bounds.x + bounds.width),
+                        Math.round(bounds.y + bounds.height)
+                    ];
+                }
+            }
+
+            const mode = opts.mode || (window.state?.layerCropBounds ? 'selection' : 'canvas');
+            const isShift = !!opts.isShift;
+            const isAutoInsert = !!opts.isAutoInsert;
+
+            // Place image into PhotoCraft via clipboard channel with transform and selection align
+            const placeRes = await invoke('photocraft_place_image', {
+                imagePath: localPath,
+                targetX: targetX != null ? Math.round(targetX) : null,
+                targetY: targetY != null ? Math.round(targetY) : null,
+                mode: mode,
+                isShift: isShift,
+                isAutoInsert: isAutoInsert,
+                layerBounds: layerBoundsVec
+            });
+
+            if (!placeRes || !placeRes.success) {
+                return { success: false, error: placeRes?.error || 'Failed to place image' };
+            }
+
+            return { success: true, layer: placeRes.layer };
+        } catch (e) {
+            console.error('[photocraft-sdk] placeImageFromUrl error:', e);
+            return { success: false, error: e?.message || String(e) };
+        }
+    }
+
+    /**
+     * Selection change listener (aligned with ps-sdk.js startSelectionListener)
+     * Monitors selection & layer status in PhotoCraft and notifies frontend when changed.
+     * 
+     * TODO [待升级 - 原生事件驱动机制]:
+     * PS 侧通过 C++ 原生通知总线 `action.addNotificationListener` 实现纯事件驱动，选区/图层变更时由宿主主动回调推送；
+     * PhotoCraft 侧目前通过 MCP 协议 `doc_inspect` 提供状态，尚无原生选区变动通知总线。
+     * 当前采用 500ms 轻量感知轮询（Rust 层 inspect_document 自带 200ms 防抖缓存，开销极低）+ 焦点/指针复合触发；
+     * 后续若 PhotoCraft Client / Rust 后端增加主动事件推送机制（如 Tauri Event / WebSocket Event 流），
+     * 应无缝升级为与 PS 一致的纯事件驱动机制，移除此处的轮询。
+     */
+    let _selectionPollTimer = null;
+    let _lastSelectionKey = null;
+    let _isPollingDocInfo = false;
+
+    async function checkDocSelection(callback) {
+        if (_isPollingDocInfo) return;
+        _isPollingDocInfo = true;
+        try {
+            const info = await invoke('photocraft_get_doc_info');
+            if (!info) return;
+            const hasSelection = !!info.hasSelection;
+            const layerCount = (info.layers && info.layers.length) || 1;
+            const boundsKey = Array.isArray(info.selection_bounds) ? info.selection_bounds.join(',') : '';
+            const currentKey = `${hasSelection}:${layerCount}:${boundsKey}`;
+
+            if (currentKey !== _lastSelectionKey) {
+                _lastSelectionKey = currentKey;
+                callback({
+                    hasSelection,
+                    layerCount,
+                    selectionBounds: info.selection_bounds
+                });
+            }
+        } catch (_) { } finally {
+            _isPollingDocInfo = false;
+        }
+    }
+
+    function startSelectionListener(callback) {
+        if (typeof callback !== 'function') return;
+
+        // 窗口获得焦点或有鼠标移动交互时即时检查
+        window.addEventListener('focus', () => checkDocSelection(callback));
+        window.addEventListener('pointerenter', () => checkDocSelection(callback));
+
+        // 500ms 轻量感知轮询（Rust 层 inspect_document 自带 200ms 防抖缓存，开销微乎其微）
+        if (!_selectionPollTimer) {
+            _selectionPollTimer = setInterval(() => checkDocSelection(callback), 500);
+        }
+
+        // 初始立即检查一次
+        checkDocSelection(callback);
+    }
+
+    function stopSelectionListener() {
+        if (_selectionPollTimer) {
+            clearInterval(_selectionPollTimer);
+            _selectionPollTimer = null;
+        }
+    }
+
+    // Auto-start selection listener in Tauri environment
+    startSelectionListener((detail) => {
+        if (window.state) {
+            window.state.psHasSelection = !!detail.hasSelection;
+            window.state.psLayerCount = detail.layerCount;
+        }
+        if (window.state?.workspaceMode === 'turbo') {
+            window.TurboBridge?.pushState?.();
+        }
+        if (window.handleSelectionAutoUpdate) {
+            window.handleSelectionAutoUpdate();
+        }
+    });
+
+    /**
+     * Common Utility APIs (aligned with ps-sdk.js)
+     */
+    async function readBinaryFile(pathOrUrl) {
+        try {
+            const bytes = await invoke('fs_read_binary_file', { path: pathOrUrl });
+            return { success: true, buffer: new Uint8Array(bytes) };
+        } catch (e) {
+            return { success: false, error: e?.message || String(e) };
+        }
+    }
+
+    async function checkFileExists(pathOrUrl) {
+        try {
+            return await invoke('check_file_exists', { path: pathOrUrl });
+        } catch (_) {
+            return false;
+        }
+    }
+
+    async function downloadUrlToTemp(url, fileName) {
+        try {
+            const cleanName = fileName || `result_${Date.now()}.png`;
+            const savedPath = await invoke('download_url_to_file', { url, fileName: cleanName });
+            return { success: true, nativePath: savedPath };
+        } catch (e) {
+            console.error('[photocraft-sdk] downloadUrlToTemp error:', e);
+            return { success: false, error: e?.message || String(e) };
+        }
+    }
+
+    async function getTempFilesInfo() {
+        try {
+            return await invoke('get_temp_files_info');
+        } catch (e) {
+            return { success: false, error: e?.message || String(e) };
+        }
+    }
+
+    async function pickLocalFile(extensions, targetFolderPath) {
+        try {
+            return await invoke('pick_local_file', {
+                extensions: Array.isArray(extensions) ? extensions : [],
+                targetFolder: targetFolderPath || null
+            });
+        } catch (e) {
+            console.error('[photocraft-sdk] pickLocalFile error:', e);
+            return { success: false, error: e.message || String(e) };
+        }
+    }
+
+    async function showAlert(message) {
+        alert(message);
+        return true;
+    }
+
+    async function openURL(url) {
+        if (url) window.open(url, '_blank');
+        return true;
+    }
+
+    // Export to global scope
+    window.PhotocraftSDK = {
+        getDocumentInfo,
+        getHasSelection,
+        getActiveDocumentImage,
+        createDocFromUrl,
+        placeImageFromUrl,
+        saveCapture,
+        startSelectionListener,
+        stopSelectionListener,
+        readBinaryFile,
+        checkFileExists,
+        downloadUrlToTemp,
+        getTempFilesInfo,
+        pickLocalFile,
+        showAlert,
+        openURL
+    };
+})();
