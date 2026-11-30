@@ -917,6 +917,10 @@ fn main() {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             let handle = app.handle().clone();
 
+            if let Ok(temp_dir) = get_safe_temp_dir(&handle) {
+                let _ = app.asset_protocol_scope().allow_directory(temp_dir, true);
+            }
+
             #[cfg(target_os = "macos")]
             if let Ok(home) = std::env::var("HOME") {
                 let comfy_root = std::path::Path::new(&home).join("ComfyUI");
