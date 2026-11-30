@@ -517,7 +517,7 @@ fn is_photocraft_active() -> bool {
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+        GetForegroundWindow, GetWindowThreadProcessId,
     };
 
     unsafe {
@@ -526,27 +526,26 @@ fn is_photocraft_active() -> bool {
             return false;
         }
 
-        let mut title_buf = [0u16; 512];
-        let title_len = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
-        if title_len > 0 {
-            let title = String::from_utf16_lossy(&title_buf[..title_len as usize]).to_lowercase();
-            if title.contains("photocraft") || title.contains("comfypanel") {
-                return true;
-            }
-        }
-
         let mut pid: u32 = 0;
         GetWindowThreadProcessId(hwnd, &mut pid);
-        if pid != 0 {
-            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-            if handle != 0 {
-                let mut path_buf = [0u16; 1024];
-                let mut size = path_buf.len() as u32;
-                let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut size);
-                CloseHandle(handle);
-                if ok != 0 && size > 0 {
-                    let path = String::from_utf16_lossy(&path_buf[..size as usize]).to_lowercase();
-                    if path.contains("photocraft") || path.contains("comfypanel") {
+        if pid == 0 {
+            return false;
+        }
+        if pid == std::process::id() {
+            return true;
+        }
+
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle != 0 {
+            let mut path_buf = [0u16; 1024];
+            let mut size = path_buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut size);
+            CloseHandle(handle);
+            if ok != 0 && size > 0 {
+                let path = String::from_utf16_lossy(&path_buf[..size as usize]);
+                if let Some(exe_name) = std::path::Path::new(&path).file_name().and_then(|n| n.to_str()) {
+                    let lower = exe_name.to_lowercase();
+                    if lower.contains("photocraft") {
                         return true;
                     }
                 }
