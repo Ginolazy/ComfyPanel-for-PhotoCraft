@@ -886,23 +886,6 @@ fn main() {
                 let _ = app.asset_protocol_scope().allow_directory(temp_dir, true);
             }
 
-            #[cfg(target_os = "macos")]
-            if let Ok(home) = std::env::var("HOME") {
-                let comfy_root = std::path::Path::new(&home).join("ComfyUI");
-                let scope = app.asset_protocol_scope();
-                let _ = scope.allow_directory(comfy_root.join("output"), true);
-                let _ = scope.allow_directory(comfy_root.join("input"), true);
-                let _ = scope.allow_directory(comfy_root.join("temp"), true);
-            }
-            #[cfg(target_os = "windows")]
-            if let Ok(profile) = std::env::var("USERPROFILE") {
-                let comfy_root = std::path::Path::new(&profile).join("ComfyUI");
-                let scope = app.asset_protocol_scope();
-                let _ = scope.allow_directory(comfy_root.join("output"), true);
-                let _ = scope.allow_directory(comfy_root.join("input"), true);
-                let _ = scope.allow_directory(comfy_root.join("temp"), true);
-            }
-
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             start_lifecycle_tracker(handle);
 
