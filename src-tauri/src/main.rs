@@ -157,9 +157,8 @@ async fn photocraft_get_status(state: State<'_, AppState>) -> Result<bool, Strin
 }
 
 #[tauri::command]
-async fn photocraft_get_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
-    let p = state.client.get_default_cache_dir();
-    let _ = std::fs::create_dir_all(&p);
+async fn photocraft_get_cache_dir(app: AppHandle) -> Result<String, String> {
+    let p = get_safe_temp_dir(&app)?;
     Ok(p.to_string_lossy().replace('\\', "/"))
 }
 
@@ -933,9 +932,6 @@ fn main() {
                 let _ = scope.allow_directory(comfy_root.join("output"), true);
                 let _ = scope.allow_directory(comfy_root.join("input"), true);
                 let _ = scope.allow_directory(comfy_root.join("temp"), true);
-                let cache_dir = std::path::Path::new(&profile).join(".cache").join("comfypanel_tmp");
-                let _ = std::fs::create_dir_all(&cache_dir);
-                let _ = scope.allow_directory(cache_dir, true);
             }
 
             #[cfg(any(target_os = "macos", target_os = "windows"))]
