@@ -195,6 +195,53 @@ async fn check_file_exists(path: String) -> bool {
 }
 
 #[tauri::command]
+async fn http_proxy(
+    url: String,
+    method: Option<String>,
+    headers: Option<std::collections::HashMap<String, String>>,
+    body: Option<serde_json::Value>,
+    timeout_ms: Option<u64>,
+) -> Result<serde_json::Value, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(timeout_ms.unwrap_or(30000)))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let req_method = reqwest::Method::from_bytes(
+        method
+            .unwrap_or_else(|| "GET".to_string())
+            .to_uppercase()
+            .as_bytes(),
+    )
+    .map_err(|e| e.to_string())?;
+
+    let mut req = client.request(req_method, &url);
+    if let Some(hdrs) = headers {
+        for (k, v) in hdrs {
+            req = req.header(&k, &v);
+        }
+    }
+    if let Some(b) = body {
+        if !b.is_null() {
+            req = req.json(&b);
+        }
+    }
+
+    let resp = req.send().await.map_err(|e| e.to_string())?;
+    let status = resp.status().as_u16();
+    let ok = resp.status().is_success();
+    let text = resp.text().await.unwrap_or_default();
+    let data: serde_json::Value =
+        serde_json::from_str(&text).unwrap_or_else(|_| serde_json::Value::String(text));
+
+    Ok(serde_json::json!({
+        "ok": ok,
+        "status": status,
+        "data": data
+    }))
+}
+
+#[tauri::command]
 async fn pick_local_file(
     app: AppHandle,
     extensions: Vec<String>,
@@ -820,6 +867,7 @@ fn main() {
             photocraft_create_doc_from_image,
             photocraft_place_image,
             check_file_exists,
+            http_proxy,
             download_url_to_file,
             bridge_navigate,
             bridge_toggle_view,
