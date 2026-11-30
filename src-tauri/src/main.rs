@@ -642,32 +642,7 @@ fn is_photocraft_process_running() -> bool {
             }
         }
         CloseHandle(snapshot);
-        if found {
-            return true;
-        }
-
-        unsafe extern "system" fn enum_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
-            if IsWindowVisible(hwnd) != 0 {
-                let mut pid: u32 = 0;
-                GetWindowThreadProcessId(hwnd, &mut pid);
-                if pid != std::process::id() {
-                    let mut buf = [0u16; 256];
-                    let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
-                    if len > 0 {
-                        let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-                        if title.contains("photocraft") && !title.contains("comfypanel") {
-                            *(lparam as *mut bool) = true;
-                            return 0;
-                        }
-                    }
-                }
-            }
-            1
-        }
-
-        let mut win_found = false;
-        EnumWindows(Some(enum_cb), &mut win_found as *mut bool as LPARAM);
-        win_found
+        found
     }
 }
 
@@ -954,7 +929,7 @@ fn main() {
                 .icon(tray_icon)
                 .icon_as_template(true)
                 .menu(&menu)
-                .show_menu_on_left_click(false)
+                .show_menu_on_left_click(true)
                 .on_menu_event(move |app, event| {
                     match event.id().as_ref() {
                         "toggle" => {
