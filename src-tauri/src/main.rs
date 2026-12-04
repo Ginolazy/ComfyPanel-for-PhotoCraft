@@ -462,9 +462,10 @@ async fn photocraft_place_image(
     is_shift: Option<bool>,
     is_auto_insert: Option<bool>,
     layer_bounds: Option<Vec<i32>>,
+    auto_add_mask: Option<bool>,
 ) -> Result<PlaceResult, String> {
-    eprintln!("[Tauri] photocraft_place_image called with: {}, mode: {:?}, is_shift: {:?}, is_auto_insert: {:?}", image_path, mode, is_shift, is_auto_insert);
-    state.client.place_image(&image_path, target_x, target_y, mode, is_shift, is_auto_insert, layer_bounds).await
+    eprintln!("[Tauri] photocraft_place_image called with: {}, mode: {:?}, is_shift: {:?}, is_auto_insert: {:?}, auto_add_mask: {:?}", image_path, mode, is_shift, is_auto_insert, auto_add_mask);
+    state.client.place_image(&image_path, target_x, target_y, mode, is_shift, is_auto_insert, layer_bounds, auto_add_mask).await
 }
 
 #[cfg(target_os = "macos")]
@@ -889,9 +890,16 @@ fn main() {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             start_lifecycle_tracker(handle);
 
+            let version_item = MenuItem::with_id(
+                app,
+                "version",
+                format!("Version {}", app.package_info().version),
+                false,
+                None::<&str>,
+            )?;
             let toggle = MenuItem::with_id(app, "toggle", "Show / Hide ComfyPanel", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit ComfyPanel", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&toggle, &quit])?;
+            let menu = Menu::with_items(app, &[&version_item, &toggle, &quit])?;
 
             let tray_img = image::load_from_memory(include_bytes!("../icons/tray-icon.png"))
                 .expect("failed to load tray icon")
