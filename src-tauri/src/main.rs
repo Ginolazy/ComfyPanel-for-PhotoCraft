@@ -1,7 +1,132 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use photocraft_core::{DocInspectInfo, ExportResult, PhotocraftClient, PlaceResult};
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+
+static IS_RESTARTING_PHOTOCRAFT: AtomicBool = AtomicBool::new(false);
+
+fn is_control_port_open() -> bool {
+    let addr: std::net::SocketAddr = "127.0.0.1:44600".parse().unwrap();
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(300)).is_ok()
+}
+
+#[cfg(target_os = "macos")]
+fn launch_photocraft_with_control() {
+    let bin = "/Applications/PhotoCraft.app/Contents/MacOS/PhotoCraft";
+    if std::path::Path::new(bin).exists() {
+        let _ = std::process::Command::new(bin)
+            .args(["--control", "44600"])
+            .spawn();
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn launch_photocraft_with_control() {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let mut candidates = Vec::new();
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        candidates.push(format!(r"{}\Programs\PhotoCraft\PhotoCraft.exe", local_app_data));
+        candidates.push(format!(r"{}\PhotoCraft\PhotoCraft.exe", local_app_data));
+    }
+    if let Ok(program_files) = std::env::var("ProgramFiles") {
+        candidates.push(format!(r"{}\PhotoCraft\PhotoCraft.exe", program_files));
+    }
+
+    for path in candidates {
+        if std::path::Path::new(&path).exists() {
+            let _ = std::process::Command::new(&path)
+                .args(["--control", "44600"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn();
+            return;
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn ask_restart_photocraft() -> bool {
+    let script = r#"display dialog "检测到 PhotoCraft 已启动，但未开启控制端口（44600），ComfyPanel 无法取图。\n是否重启 PhotoCraft 以建立连接？" with title "ComfyPanel" buttons {"取消", "重启 PhotoCraft"} default button "重启 PhotoCraft" with icon caution"#;
+    std::process::Command::new("osascript")
+        .args(["-e", script])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+#[cfg(target_os = "windows")]
+fn ask_restart_photocraft() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        MessageBoxW, IDYES, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO,
+    };
+    let text: Vec<u16> = "检测到 PhotoCraft 已启动，但未开启控制端口（44600），ComfyPanel 无法取图。\n是否重启 PhotoCraft 以建立连接？\0"
+        .encode_utf16()
+        .collect();
+    let title: Vec<u16> = "ComfyPanel\0".encode_utf16().collect();
+    let res = unsafe {
+        MessageBoxW(
+            0,
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_YESNO | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND,
+        )
+    };
+    res == IDYES
+}
+
+#[cfg(target_os = "macos")]
+fn quit_photocraft_gracefully() {
+    let _ = std::process::Command::new("osascript")
+        .args(["-e", r#"tell application "PhotoCraft" to quit"#])
+        .output();
+}
+
+#[cfg(target_os = "windows")]
+fn quit_photocraft_gracefully() {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let _ = std::process::Command::new("taskkill")
+        .args(["/IM", "PhotoCraft.exe"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn ensure_photocraft_control_started() {
+    std::thread::spawn(|| {
+        if is_control_port_open() {
+            return;
+        }
+        if !is_photocraft_process_running() {
+            launch_photocraft_with_control();
+            return;
+        }
+        if ask_restart_photocraft() {
+            IS_RESTARTING_PHOTOCRAFT.store(true, Ordering::SeqCst);
+            quit_photocraft_gracefully();
+            for _ in 0..75 {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                if !is_photocraft_process_running() {
+                    break;
+                }
+            }
+            if !is_photocraft_process_running() {
+                launch_photocraft_with_control();
+                for _ in 0..25 {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                    if is_photocraft_process_running() {
+                        break;
+                    }
+                }
+            }
+            IS_RESTARTING_PHOTOCRAFT.store(false, Ordering::SeqCst);
+        }
+    });
+}
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
@@ -653,7 +778,7 @@ fn position_window_right(win: &WebviewWindow) {
     }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn start_lifecycle_tracker(app: AppHandle) {
     std::thread::spawn(move || {
         let mut last_visible = false;
@@ -663,40 +788,7 @@ fn start_lifecycle_tracker(app: AppHandle) {
             let running = is_photocraft_process_running();
             if running {
                 pc_ever_ran = true;
-            } else if pc_ever_ran {
-                println!("[ComfyPanel] PhotoCraft process exited. Exiting ComfyPanel...");
-                app.exit(0);
-                break;
-            }
-
-            let active = is_photocraft_active();
-            if active != last_visible {
-                last_visible = active;
-                if let Some(win) = app.get_webview_window("main") {
-                    if active {
-                        let _ = win.show();
-                        let _ = win.set_always_on_top(true);
-                    } else {
-                        let _ = win.hide();
-                    }
-                }
-            }
-        }
-    });
-}
-
-#[cfg(target_os = "macos")]
-fn start_lifecycle_tracker(app: AppHandle) {
-    std::thread::spawn(move || {
-        let mut last_visible = false;
-        let mut pc_ever_ran = false;
-        loop {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-            let running = is_photocraft_process_running();
-            if running {
-                pc_ever_ran = true;
-            } else if pc_ever_ran {
-
+            } else if pc_ever_ran && !IS_RESTARTING_PHOTOCRAFT.load(Ordering::SeqCst) {
                 println!("[ComfyPanel] PhotoCraft process exited. Exiting ComfyPanel...");
                 app.exit(0);
                 break;
@@ -888,7 +980,10 @@ fn main() {
             }
 
             #[cfg(any(target_os = "macos", target_os = "windows"))]
-            start_lifecycle_tracker(handle);
+            {
+                ensure_photocraft_control_started();
+                start_lifecycle_tracker(handle);
+            }
 
             let version_item = MenuItem::with_id(
                 app,
