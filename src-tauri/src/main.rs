@@ -83,7 +83,7 @@ fn detect_photocraft_exe_windows() -> Option<String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-    let ps_cmd = r#"$paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'); Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*PhotoCraft*' } | ForEach-Object { if ($_.InstallLocation) { Join-Path $_.InstallLocation 'PhotoCraft.exe' } elseif ($_.DisplayIcon) { ($_.DisplayIcon -split ',')[0].Trim('"') } } | Where-Object { Test-Path $_ } | Select-Object -First 1"#;
+    let ps_cmd = r#"foreach ($k in @('HKLM:\SOFTWARE\PhotoCraft','HKCU:\SOFTWARE\PhotoCraft')) { $d = (Get-ItemProperty $k -ErrorAction SilentlyContinue).InstallDir; if ($d) { $p = Join-Path $d 'PhotoCraft.exe'; if (Test-Path $p) { $p; exit } } }"#;
     if let Ok(out) = std::process::Command::new("powershell")
         .args(["-NoProfile", "-NonInteractive", "-Command", ps_cmd])
         .creation_flags(CREATE_NO_WINDOW)
