@@ -8,11 +8,6 @@ use std::sync::{
 
 static IS_RESTARTING_PHOTOCRAFT: AtomicBool = AtomicBool::new(false);
 
-fn is_control_port_open() -> bool {
-    let addr: std::net::SocketAddr = "127.0.0.1:44600".parse().unwrap();
-    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(300)).is_ok()
-}
-
 #[cfg(target_os = "windows")]
 fn is_windows_taskbar_dark() -> bool {
     use std::os::windows::process::CommandExt;
@@ -189,11 +184,8 @@ fn quit_photocraft_gracefully() {
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-fn ensure_photocraft_control_started() {
-    std::thread::spawn(|| {
-        if is_control_port_open() {
-            return;
-        }
+fn ensure_photocraft_control_started(client: Arc<PhotocraftClient>) {
+    std::thread::spawn(move || {
         #[cfg(target_os = "windows")]
         let running_exe = find_running_photocraft_exe();
         #[cfg(target_os = "macos")]
@@ -204,6 +196,23 @@ fn ensure_photocraft_control_started() {
             launch_photocraft_with_control(None);
             return;
         }
+
+        let need_restart = match tauri::async_runtime::block_on(client.inspect_document()) {
+            Ok(_) => false,
+            Err(err) => {
+                let e = err.to_lowercase();
+                e.contains("connection refused")
+                    || e.contains("os error 61")
+                    || e.contains("10061")
+                    || e.contains("token does not match")
+                    || e.contains("control token")
+            }
+        };
+
+        if !need_restart {
+            return;
+        }
+
         if ask_restart_photocraft() {
             IS_RESTARTING_PHOTOCRAFT.store(true, Ordering::SeqCst);
             quit_photocraft_gracefully();
@@ -1050,7 +1059,8 @@ fn main() {
 
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             {
-                ensure_photocraft_control_started();
+                let client = app.state::<AppState>().client.clone();
+                ensure_photocraft_control_started(client);
                 start_lifecycle_tracker(handle);
             }
 
