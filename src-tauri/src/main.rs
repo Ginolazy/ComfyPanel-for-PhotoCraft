@@ -806,37 +806,7 @@ fn is_photocraft_active() -> bool {
 
 #[cfg(target_os = "windows")]
 fn is_photocraft_process_running() -> bool {
-    use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
-    use windows_sys::Win32::System::Threading::{
-        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
-    };
-
-    let Ok(appdata) = std::env::var("APPDATA") else {
-        return false;
-    };
-    let instance_file = std::path::Path::new(&appdata)
-        .join("Photocraft")
-        .join("instance.json");
-    let Ok(content) = std::fs::read_to_string(&instance_file) else {
-        return false;
-    };
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(&content) else {
-        return false;
-    };
-    let Some(pid) = v.get("pid").and_then(|x| x.as_u64()) else {
-        return false;
-    };
-
-    unsafe {
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid as u32);
-        if handle == 0 {
-            return false;
-        }
-        let mut exit_code: u32 = 0;
-        let ok = GetExitCodeProcess(handle, &mut exit_code);
-        CloseHandle(handle);
-        ok != 0 && exit_code == STILL_ACTIVE as u32
-    }
+    find_running_photocraft_exe().is_some()
 }
 
 fn position_window_right(win: &WebviewWindow) {
