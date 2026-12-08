@@ -21,11 +21,11 @@ fi
 npm run tauri -- "$@"
 python3 build_photocraft.py --skip-build
 
-README_FILE="$ROOT_DIR/src-tauri/Mac安装说明.txt"
+README_FILE="$ROOT_DIR/src-tauri/README_macOS.txt"
 if [ -f "$README_FILE" ]; then
     for dmg_file in "$ROOT_DIR"/src-tauri/target/*/release/bundle/dmg/*.dmg "$ROOT_DIR"/src-tauri/target/release/bundle/dmg/*.dmg; do
         [ -f "$dmg_file" ] || continue
-        echo "[build] Injecting Mac安装说明.txt into $dmg_file..."
+        echo "[build] Injecting README_macOS.txt into $dmg_file..."
         rw_dmg="${dmg_file%.dmg}_rw.dmg"
         mnt_dir="$(mktemp -d)"
         hdiutil convert "$dmg_file" -format UDRW -o "$rw_dmg" -quiet
