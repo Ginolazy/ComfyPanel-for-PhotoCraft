@@ -14,7 +14,7 @@ fn is_control_port_open() -> bool {
 }
 
 #[cfg(target_os = "macos")]
-fn launch_photocraft_with_control() {
+fn launch_photocraft_with_control(_known_exe: Option<&str>) {
     let bin = "/Applications/PhotoCraft.app/Contents/MacOS/PhotoCraft";
     if std::path::Path::new(bin).exists() {
         let _ = std::process::Command::new(bin)
@@ -24,26 +24,97 @@ fn launch_photocraft_with_control() {
 }
 
 #[cfg(target_os = "windows")]
-fn launch_photocraft_with_control() {
+fn find_running_photocraft_exe() -> Option<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+
+    let self_pid = std::process::id();
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == 0 || snapshot == -1isize {
+            return None;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut result = None;
+        if Process32FirstW(snapshot, &mut entry) != 0 {
+            loop {
+                if entry.th32ProcessID != self_pid {
+                    let len = entry
+                        .szExeFile
+                        .iter()
+                        .position(|&c| c == 0)
+                        .unwrap_or(entry.szExeFile.len());
+                    let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
+                    if name.contains("photocraft") && !name.contains("comfypanel") {
+                        let handle =
+                            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, entry.th32ProcessID);
+                        if handle != 0 {
+                            let mut buf = [0u16; 1024];
+                            let mut size = buf.len() as u32;
+                            let ok =
+                                QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut size);
+                            CloseHandle(handle);
+                            if ok != 0 && size > 0 {
+                                result = Some(String::from_utf16_lossy(&buf[..size as usize]));
+                                break;
+                            }
+                        }
+                    }
+                }
+                if Process32NextW(snapshot, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snapshot);
+        result
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn detect_photocraft_exe_windows() -> Option<String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-    let mut candidates = Vec::new();
-    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
-        candidates.push(format!(r"{}\Programs\PhotoCraft\PhotoCraft.exe", local_app_data));
-        candidates.push(format!(r"{}\PhotoCraft\PhotoCraft.exe", local_app_data));
-    }
-    if let Ok(program_files) = std::env::var("ProgramFiles") {
-        candidates.push(format!(r"{}\PhotoCraft\PhotoCraft.exe", program_files));
+    let ps_cmd = r#"$paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'); Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*PhotoCraft*' } | ForEach-Object { if ($_.InstallLocation) { Join-Path $_.InstallLocation 'PhotoCraft.exe' } elseif ($_.DisplayIcon) { ($_.DisplayIcon -split ',')[0].Trim('"') } } | Where-Object { Test-Path $_ } | Select-Object -First 1"#;
+    if let Ok(out) = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", ps_cmd])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    {
+        if out.status.success() {
+            let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !p.is_empty() && std::path::Path::new(&p).exists() {
+                return Some(p);
+            }
+        }
     }
 
-    for path in candidates {
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn launch_photocraft_with_control(known_exe: Option<&str>) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let exe_path = known_exe
+        .map(|s| s.to_string())
+        .or_else(detect_photocraft_exe_windows);
+
+    if let Some(path) = exe_path {
         if std::path::Path::new(&path).exists() {
             let _ = std::process::Command::new(&path)
                 .args(["--control", "44600"])
                 .creation_flags(CREATE_NO_WINDOW)
                 .spawn();
-            return;
         }
     }
 }
@@ -101,8 +172,14 @@ fn ensure_photocraft_control_started() {
         if is_control_port_open() {
             return;
         }
-        if !is_photocraft_process_running() {
-            launch_photocraft_with_control();
+        #[cfg(target_os = "windows")]
+        let running_exe = find_running_photocraft_exe();
+        #[cfg(target_os = "macos")]
+        let running_exe: Option<String> = None;
+
+        let is_running = running_exe.is_some() || is_photocraft_process_running();
+        if !is_running {
+            launch_photocraft_with_control(None);
             return;
         }
         if ask_restart_photocraft() {
@@ -115,7 +192,7 @@ fn ensure_photocraft_control_started() {
                 }
             }
             if !is_photocraft_process_running() {
-                launch_photocraft_with_control();
+                launch_photocraft_with_control(running_exe.as_deref());
                 for _ in 0..25 {
                     std::thread::sleep(std::time::Duration::from_millis(200));
                     if is_photocraft_process_running() {
