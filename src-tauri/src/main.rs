@@ -13,6 +13,28 @@ fn is_control_port_open() -> bool {
     std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(300)).is_ok()
 }
 
+#[cfg(target_os = "windows")]
+fn is_windows_taskbar_dark() -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    if let Ok(out) = std::process::Command::new("reg")
+        .args([
+            "query",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            "/v",
+            "SystemUsesLightTheme",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    {
+        if out.status.success() {
+            let s = String::from_utf8_lossy(&out.stdout);
+            return s.contains("0x0");
+        }
+    }
+    false
+}
+
 #[cfg(target_os = "macos")]
 fn launch_photocraft_with_control(_known_exe: Option<&str>) {
     let bin = "/Applications/PhotoCraft.app/Contents/MacOS/PhotoCraft";
@@ -52,7 +74,7 @@ fn find_running_photocraft_exe() -> Option<String> {
                         .position(|&c| c == 0)
                         .unwrap_or(entry.szExeFile.len());
                     let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
-                    if name.contains("photocraft") && !name.contains("comfypanel") {
+                    if name == "photocraft.exe" {
                         let handle =
                             OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, entry.th32ProcessID);
                         if handle != 0 {
@@ -1043,9 +1065,17 @@ fn main() {
             let quit = MenuItem::with_id(app, "quit", "Quit ComfyPanel", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&version_item, &toggle, &quit])?;
 
-            let tray_img = image::load_from_memory(include_bytes!("../icons/tray-icon.png"))
+            let mut tray_img = image::load_from_memory(include_bytes!("../icons/tray-icon.png"))
                 .expect("failed to load tray icon")
                 .into_rgba8();
+            #[cfg(target_os = "windows")]
+            if is_windows_taskbar_dark() {
+                for px in tray_img.pixels_mut() {
+                    px[0] = 255 - px[0];
+                    px[1] = 255 - px[1];
+                    px[2] = 255 - px[2];
+                }
+            }
             let (w, h) = tray_img.dimensions();
             let tray_icon = Image::new_owned(tray_img.into_raw(), w, h);
             TrayIconBuilder::new()
